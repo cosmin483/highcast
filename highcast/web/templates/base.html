@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F4F7FA">
+  <title>{% block title %}Highcast{% endblock %}</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M5 23 C9 23 9 14 13 14 S17 9 21 9 S25 5 27 5" fill="none" stroke="var(--model)" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M5 27 H27" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity=".35"/>
+        <circle cx="21" cy="9" r="3" fill="var(--model)"/>
+      </svg>
+      Highcast
+    </a>
+    <nav aria-label="Main">
+      <a href="/" {% if page == 'forecasts' %}aria-current="page"{% endif %}>Forecasts</a>
+      <a href="/accuracy" {% if page == 'accuracy' %}aria-current="page"{% endif %}>Accuracy</a>
+      <a href="/bets" {% if page == 'bets' %}aria-current="page"{% endif %}>Paper bets</a>
+      <a href="/pipeline" {% if page == 'pipeline' %}aria-current="page"{% endif %}>Data pipeline</a>
+    </nav>
+    {% if protected %}
+    <form action="/logout" method="post" class="logout"><button type="submit">Sign out</button></form>
+    {% endif %}
+  </header>
+  <main>
+    {% block main %}{% endblock %}
+  </main>
+  <footer class="foot">
+    Forecast data from <a href="https://open-meteo.com/">Open-Meteo.com</a> (CC BY 4.0). Airport observations from the
+    Iowa Environmental Mesonet. Market prices from Polymarket. All bets on this site are paper bets: no real money.
+  </footer>
+  <script src="/static/charts.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

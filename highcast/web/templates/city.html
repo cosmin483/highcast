@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ c.station.city }}, Highcast{% endblock %}
+{% block main %}
+<section class="intro">
+  <p class="crumb"><a href="/">Forecasts</a></p>
+  <h1>{{ c.station.city }}</h1>
+  <p class="lede">Official readings from airport station {{ c.station.icao }}, in °{{ c.unit }}.
+  {% if c.summary %}
+    Over the last {{ c.summary.n }} days our forecast was within 2° of the official high
+    {{ c.summary.within_2 | pct }} of the time, missing by {{ '%.1f' | format(c.summary.avg_miss) }}° on average.
+    The real high fell inside our shaded "likely" range on {{ c.summary.inside_band | pct }} of days (the aim is 80%).
+  {% endif %}
+  </p>
+</section>
+
+<section class="panel">
+  <h2>Forecast against what happened</h2>
+  <div class="legend">
+    <span><i class="sw sw-line"></i>Our forecast</span>
+    <span><i class="sw sw-band"></i>Likely range (80%)</span>
+    <span><i class="sw sw-dot"></i>Official high</span>
+  </div>
+  <div id="chart" class="chart" data-series='{{ c.series | tojson_safe }}' data-unit="{{ c.unit }}"></div>
+  <p class="note">Every forecast here was made without knowing the answer: either live, before the day started,
+    or on days the model was not trained on.</p>
+</section>
+
+{% if c.recent %}
+<section class="panel">
+  <h2>Last 14 days</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Day</th><th class="num">Forecast</th><th class="num">Official high</th><th class="num">Off by</th></tr></thead>
+    <tbody>
+      {% for r in c.recent %}
+      <tr><td>{{ r.date_label }}</td><td class="num">{{ r.forecast | round(0) | int }}°</td><td class="num">{{ r.actual }}°</td>
+        <td class="num {% if r.off | abs <= 2 %}good{% else %}bad{% endif %}">{{ '%+d' | format(r.off) if r.off else '0' }}°</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>Charts.forecastChart(document.getElementById('chart'));</script>{% endblock %}

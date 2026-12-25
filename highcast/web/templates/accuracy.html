@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Accuracy, Highcast{% endblock %}
+{% block main %}
+<section class="intro">
+  <h1>How good is the forecast?</h1>
+  <p class="lede">Every week the model is retrained on the latest data. Several candidates compete, and each is tested
+    on recent days it never saw. The best one forecasts until the next week.</p>
+</section>
+
+{% if not a.runs and not a.candidates %}
+<section class="empty-state"><h2>No model trained yet</h2>
+  <p>The first training run starts automatically once enough history has been downloaded.</p></section>
+{% else %}
+{% set m = a.champion.metrics %}
+<section class="tiles">
+  <div class="tile"><span class="t-label">Within 2° of the official reading</span>
+    <span class="t-value">{{ m.within_2deg | pct }}</span><span class="t-note">of {{ m.n }} test days</span></div>
+  <div class="tile"><span class="t-label">Average miss</span>
+    <span class="t-value">{{ '%.1f' | format(m.mae_c) }} °C</span><span class="t-note">about {{ '%.1f' | format(m.mae_c * 1.8) }} °F</span></div>
+  <div class="tile"><span class="t-label">Real high inside our 80% range</span>
+    <span class="t-value">{{ m.coverage_80 | pct }}</span><span class="t-note">close to 80% means our uncertainty is honest</span></div>
+  {% if a.live.n %}
+  <div class="tile"><span class="t-label">Live forecasts within 2°</span>
+    <span class="t-value">{{ a.live.within_2 | pct }}</span><span class="t-note">{{ a.live.n }} days forecast before they started</span></div>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>This run's candidates</h2>
+  <p class="note">Tested on {{ a.champion.notes | replace('holdout ', '') }}. Ranked by overall forecast quality (CRPS):
+    how close the forecast was and how honest it was about its uncertainty. Lower is better.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Approach</th><th class="num">Quality score</th><th class="num">Average miss</th><th class="num">Within 2°</th><th class="num">Inside 80% range</th></tr></thead>
+    <tbody>
+      {% for c in a.candidates %}
+      <tr class="{% if c.chosen %}chosen{% endif %}">
+        <td><strong>{{ c.algo | replace('_', ' ') }}</strong>{% if c.chosen %} <span class="pill">in use</span>{% endif %}<br><small>{{ c.name }}</small></td>
+        <td class="num">{{ '%.3f' | format(c.crps_c) }}</td><td class="num">{{ '%.2f' | format(c.mae_c) }} °C</td>
+        <td class="num">{{ c.within_2deg | pct }}</td><td class="num">{{ c.coverage_80 | pct }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div class="two">
+<section class="panel">
+  <h2>When we say 30%, does it happen 30% of the time?</h2>
+  <p class="note">Each dot groups many predictions. Dots on the diagonal mean the probabilities can be taken at face value.</p>
+  <div id="reliability" class="chart square" data-points='{{ m.reliability | tojson_safe }}'></div>
+</section>
+
+<section class="panel">
+  <h2>Against the crowd</h2>
+  {% set mk = m.market or {} %}
+  {% if mk.n_events %}
+  <p class="note">On {{ mk.n_events }} settled markets, comparing our probabilities with the market's prices at noon the day before.
+    Lower is better.</p>
+  <dl class="versus">
+    <div><dt>Log loss</dt><dd><span class="v-model">{{ '%.2f' | format(mk.model_log_loss) }}</span> us <span class="v-crowd">{{ '%.2f' | format(mk.market_log_loss) }}</span> crowd</dd></div>
+    <div><dt>Brier score</dt><dd><span class="v-model">{{ '%.2f' | format(mk.model_brier) }}</span> us <span class="v-crowd">{{ '%.2f' | format(mk.market_brier) }}</span> crowd</dd></div>
+    <div><dt>Backtest of the betting rule</dt><dd>{{ mk.backtest_bets }} bets, {{ mk.backtest_wins }} won, {{ mk.backtest_pnl | money(true) }}</dd></div>
+  </dl>
+  {% else %}
+  <p class="empty">No settled markets with price history in the test period yet.</p>
+  {% endif %}
+</section>
+</div>
+
+<section class="panel">
+  <h2>Training history</h2>
+  {% if a.history | length > 2 %}
+  <div id="history" class="chart short" data-points='{{ a.history | tojson_safe }}'></div>
+  {% endif %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Trained</th><th>Winner</th><th class="num">Quality score</th></tr></thead>
+    <tbody>{% for h in a.history | reverse %}<tr><td>{{ h.date }}</td><td>{{ h.algo | replace('_', ' ') }}</td><td class="num">{{ '%.3f' | format(h.crps) }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+  {% if a.report_name %}<p><a class="button" href="/report/{{ a.report_name }}">Read the full model report</a></p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+  const r = document.getElementById('reliability'); if (r) Charts.reliability(r);
+  const h = document.getElementById('history'); if (h) Charts.history(h);
+</script>{% endblock %}

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Data pipeline, Highcast{% endblock %}
+{% block main %}
+<section class="intro">
+  <h1>Data pipeline</h1>
+  <p class="lede">Four public sources feed the forecast: airport weather reports (Iowa Environmental Mesonet),
+    weather model forecasts (Open-Meteo), and Polymarket's markets and prices. Every job checks the data before
+    storing it and records what it rejected and why.</p>
+  <dl class="facts">
+    <div><dt>Runs in the last 7 days</dt><dd>{{ p.totals.runs }} ({{ p.totals.ok }} succeeded)</dd></div>
+    <div><dt>Rows stored</dt><dd>{{ '{:,}'.format(p.totals.rows | int) }}</dd></div>
+  </dl>
+</section>
+
+<section class="panel">
+  <h2>Jobs</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Job</th><th>Last run</th><th>Status</th><th class="num">Rows in</th><th class="num">Stored</th><th class="num">Rejected</th></tr></thead>
+    <tbody>
+      {% for j in p.jobs %}
+      <tr><td>{{ j.name }}</td><td>{{ j.started_at | ago }}</td>
+        <td>{% if j.ok %}<span class="pill good">ok</span>{% elif j.ok is none %}<span class="pill">running</span>{% else %}<span class="pill bad">failed</span><br><small>{{ j.error }}</small>{% endif %}</td>
+        <td class="num">{{ '{:,}'.format(j.rows_in) }}</td><td class="num">{{ '{:,}'.format(j.rows_out) }}</td><td class="num">{{ '{:,}'.format(j.rejected) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<div class="two">
+<section class="panel">
+  <h2>Why rows were rejected this week</h2>
+  {% if p.reasons and (p.reasons.values() | sum) > 0 %}
+  <ul class="reasons">{% for k, v in p.reasons.items() if v > 0 %}<li><span>{{ k }}</span><b>{{ '{:,}'.format(v) }}</b></li>{% endfor %}</ul>
+  {% else %}<p class="empty">Nothing rejected this week.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>Stored data</h2>
+  <ul class="reasons">
+    <li><span>Airport stations</span><b>{{ '{:,}'.format(p.counts.stations) }}</b></li>
+    <li><span>Markets</span><b>{{ '{:,}'.format(p.counts.events) }}</b></li>
+    <li><span>Weather reports</span><b>{{ '{:,}'.format(p.counts.observations) }}</b></li>
+    <li><span>Daily highs</span><b>{{ '{:,}'.format(p.counts.daily_highs) }}</b></li>
+    <li><span>Model forecasts</span><b>{{ '{:,}'.format(p.counts.forecasts) }}</b></li>
+    <li><span>Market prices</span><b>{{ '{:,}'.format(p.counts.prices) }}</b></li>
+  </ul>
+</section>
+</div>
+
+<section class="panel">
+  <h2>Freshness per station</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Station</th><th>Latest weather report</th><th>Latest forecast</th><th class="num">Days of history</th></tr></thead>
+    <tbody>{% for f in p.freshness %}<tr><td><a href="/city/{{ f.icao }}">{{ f.city }}</a> <small>{{ f.icao }}</small></td>
+      <td>{{ f.last_obs | ago }}</td><td>{{ f.last_forecast | ago }}</td><td class="num">{{ '{:,}'.format(f.days) }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Recent runs</h2>
+  <div class="table-wrap">
+  <table class="compact">
+    <thead><tr><th>Job</th><th>When</th><th>Status</th><th class="num">Stored</th><th class="num">Rejected</th></tr></thead>
+    <tbody>{% for r in p.recent %}<tr><td>{{ r.name }}</td><td>{{ r.started_at | ago }}</td>
+      <td>{% if r.ok %}ok{% elif r.ok is none %}running{% else %}<span class="bad">failed</span>{% endif %}</td>
+      <td class="num">{{ '{:,}'.format(r.rows_out or 0) }}</td><td class="num">{{ '{:,}'.format(r.rejected or 0) }}</td></tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in, Highcast</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="login-page">
+  <form class="login" method="post" action="/login">
+    <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M5 23 C9 23 9 14 13 14 S17 9 21 9 S25 5 27 5" fill="none" stroke="var(--model)" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M5 27 H27" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity=".35"/>
+      <circle cx="21" cy="9" r="3" fill="var(--model)"/>
+    </svg>
+    <h1>Highcast</h1>
+    <p>Daily high temperatures, forecast by a model and by the crowd.</p>
+    <label for="pw">Password</label>
+    <input id="pw" name="password" type="password" autocomplete="current-password" autofocus required
+           {% if wrong %}aria-invalid="true" aria-describedby="pw-err"{% endif %}>
+    {% if wrong %}<p id="pw-err" class="err">That password didn't work. Try again.</p>{% endif %}
+    <button type="submit">Sign in</button>
+  </form>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block main %}
+<section class="intro">
+  <h1>Tomorrow's highest temperatures, forecast two ways</h1>
+  <p class="lede">
+    <span class="key key-model"></span><strong>Our model</strong> combines four weather models and corrects the
+    mistakes each one tends to make at each airport.
+    <span class="key key-crowd"></span><strong>The crowd</strong> is what traders on Polymarket are betting.
+    The taller the bar, the more likely that temperature range; each bar is labelled with its lowest degree.
+  </p>
+  <dl class="facts">
+    {% if head.model %}
+    <div><dt>Forecasting with</dt><dd>{{ head.model.algorithm | replace('_', ' ') }}, trained {{ head.model.trained_at | ago }}</dd></div>
+    {% endif %}
+    {% if head.live.n %}
+    <div><dt>Live record</dt><dd>within 2° on {{ head.live.within_2 | pct }} of {{ head.live.n }} days</dd></div>
+    {% endif %}
+    <div><dt>Prices and forecasts updated</dt><dd>{{ head.last_update | ago }}</dd></div>
+  </dl>
+</section>
+
+{% if not groups %}
+<section class="empty-state">
+  <h2>No upcoming markets yet</h2>
+  <p>The worker looks for new Polymarket temperature markets every 30 minutes. If this stays empty,
+     check the <a href="/pipeline">data pipeline</a> page for errors.</p>
+</section>
+{% endif %}
+
+{% for g in groups %}
+<section class="day">
+  <h2>{{ g.label }}</h2>
+  <div class="forecasts">
+    {% for f in g['items'] %}
+    {% set top = (f.strip | map(attribute='model') | max) if f.strip else 0 %}
+    {% set topm = (f.strip | rejectattr('market', 'none') | map(attribute='market') | list) %}
+    {% set scale = [top, (topm | max) if topm else 0, 0.05] | max %}
+    <article class="fc">
+      <header class="fc-head">
+        <a class="fc-city" href="/city/{{ f.icao }}">{{ f.city }}</a>
+        <span class="fc-station">{{ f.icao }}</span>
+      </header>
+      {% if f.has_prediction %}
+      <p class="fc-num"><span class="big">{{ f.forecast }}°</span><span class="unit">{{ f.unit }}</span>
+        <span class="range">likely {{ f.low }}–{{ f.high }}°</span></p>
+      {% else %}
+      <p class="fc-num pending">Forecast coming once the model is trained.</p>
+      {% endif %}
+      <div class="strip" role="img" aria-label="Probability of each temperature range for {{ f.city }}">
+        {% for s in f.strip %}
+        <div class="col" title="{{ s.full }}: our model {{ s.model | pct }}{% if s.market is not none %}, the crowd {{ s.market | pct }}{% endif %}">
+          <div class="bars">
+            <span class="m" style="height: {{ (s.model / scale * 100) | round(1) }}%"></span>
+            {% if s.market is not none %}<span class="c" style="bottom: {{ (s.market / scale * 100) | round(1) }}%"></span>{% endif %}
+          </div>
+          <span class="lab">{{ s.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% if f.verdict %}<p class="verdict">{{ f.verdict }}</p>{% endif %}
+      {% if f.bet %}
+      <p class="bet-note">Paper bet placed on <strong>{{ f.bet.label }}</strong> at {{ (f.bet.price * 100) | round(0) | int }}¢,
+        where our model says {{ f.bet.p | pct }}.</p>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pgpass.txt
+logs/
+models/
+reports/
+.pytest_cache/

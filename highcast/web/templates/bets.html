@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Paper bets, Highcast{% endblock %}
+{% block main %}
+{% set s = b.stats %}
+<section class="intro">
+  <h1>Paper bets</h1>
+  <p class="lede">When our model gives a temperature range a much higher chance than the price the market asks, we
+    place a ${{ '%.0f' | format(s.stake) }} paper bet, at most one per city per day. This is how we'd find out whether the forecast
+    beats the crowd. No real money is involved.</p>
+</section>
+
+<section class="bankroll">
+  <span class="t-label">Paper bankroll</span>
+  <span class="bank-value">{{ s.bankroll | money }}</span>
+  <span class="bank-change {% if s.pnl > 0 %}good{% elif s.pnl < 0 %}bad{% endif %}">{{ s.pnl | money(true) }} since the {{ s.start | money }} start</span>
+</section>
+
+<section class="tiles">
+  <div class="tile"><span class="t-label">Bets</span><span class="t-value">{{ s.n }}</span><span class="t-note">{{ s.open }} waiting for a result</span></div>
+  <div class="tile"><span class="t-label">Won</span><span class="t-value">{{ s.won }} of {{ s.settled }}</span>
+    <span class="t-note">prices implied {{ '%.1f' | format(s.implied_wins) }}, our model {{ '%.1f' | format(s.expected_wins) }}</span></div>
+  <div class="tile"><span class="t-label">Return on stakes</span><span class="t-value">{{ (s.pnl / s.staked) | pct if s.staked else '–' }}</span>
+    <span class="t-note">on {{ s.staked | money }} staked</span></div>
+</section>
+
+{% if b.curve | length > 1 %}
+<section class="panel"><h2>Bankroll over time</h2><div id="bank" class="chart short" data-points='{{ b.curve | tojson_safe }}' data-start="{{ s.start }}"></div></section>
+{% endif %}
+
+<section class="panel">
+  <h2>All bets</h2>
+  {% if b.rows %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>City and day</th><th>Range</th><th class="num">Paid</th><th class="num">Our model</th><th>Result</th><th class="num">P&amp;L</th></tr></thead>
+    <tbody>
+      {% for r in b.rows %}
+      <tr><td>{{ r.city }}<br><small>{{ r.date_label }}</small></td><td>{{ r.label }}</td>
+        <td class="num">{{ (r.price * 100) | round(0) | int }}¢</td><td class="num">{{ r.p | pct }}</td>
+        <td>{% if r.status == 'open' %}<span class="pill">waiting</span>{% elif r.status == 'won' %}<span class="pill good">won</span>{% else %}<span class="pill bad">lost</span>{% if r.winner %}<br><small>it was {{ r.winner }}</small>{% endif %}{% endif %}</td>
+        <td class="num {% if r.pnl and r.pnl > 0 %}good{% elif r.pnl and r.pnl < 0 %}bad{% endif %}">{{ r.pnl | money(true) if r.pnl is not none else '–' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">No paper bets yet. The first ones appear when the model and the market disagree enough.</p>
+  {% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script>const el = document.getElementById('bank'); if (el) Charts.bankroll(el);</script>{% endblock %}
